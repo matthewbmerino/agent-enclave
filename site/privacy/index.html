@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Agent Enclave</title>
+<meta name="description" content="How Agent Enclave handles data: everything stays on your Mac and Secure Enclave, with zero cloud and zero telemetry.">
+<link rel="canonical" href="https://matthewmerino.com/agent-enclave/privacy">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="/static/images/favicon.png">
+<style>
+  :root{--fg:#fff;--muted:rgba(255,255,255,.68);--dim:rgba(255,255,255,.50);--line:rgba(255,255,255,.11)}
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:#000;color:var(--fg);
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+    font-size:16px;line-height:1.68;-webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+  .wrap{max-width:680px;margin:0 auto;padding:clamp(28px,5vw,56px) 22px 64px}
+  .back{display:inline-block;font-size:14px;color:var(--dim);text-decoration:none;margin-bottom:28px}
+  .back:hover{color:#fff;text-decoration:underline}
+  h1{font-size:clamp(1.65rem,3vw,2.15rem);letter-spacing:-.024em;margin:0 0 8px}
+  .updated{font-size:13.5px;color:var(--dim);margin:0 0 28px}
+  h2{font-size:1.05rem;font-weight:600;margin:28px 0 8px;letter-spacing:-.01em}
+  p,li{color:var(--muted);margin:0 0 12px}
+  ul{padding-left:18px;margin:0 0 12px}
+  .rule{border:0;border-top:1px solid var(--line);margin:28px 0}
+  code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13.5px;color:#e5e7eb}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="/agent-enclave">← Agent Enclave</a>
+  <h1>Privacy &amp; Security Policy</h1>
+  <p class="updated">Agent Enclave for macOS · Updated December 2026</p>
+
+  <p>Agent Enclave runs entirely on your Mac. No account, no cloud vault, no custom MITM root CA, and zero telemetry.</p>
+
+  <hr class="rule">
+
+  <h2>Secure Enclave Keys &amp; Secrets</h2>
+  <p>Authority, SSH, and Git signing keys are generated inside Apple Silicon’s Secure Enclave under <code>.biometryCurrentSet</code>. Private keys are non-exportable and never touch disk or leave your Mac. Sealed secret profiles use local <code>ECIES-P256 / HKDF-SHA256 / AES-256-GCM</code> encryption bound to your hardware key.</p>
+
+  <h2>Sandboxes, Brokers &amp; AI Tool Hooks</h2>
+  <p>Sandboxed sessions execute on local APFS copy-on-write clones (<code>clonefile(2)</code>) under macOS Seatbelt or Apple’s <code>container</code> microVM backend. When you run the loopback capability broker, phantom tokens are swapped locally over direct-IP TLS using standard macOS system root CAs. Optional agent hooks write a <code>.bak-agent-enclave</code> backup before touching any tool config.</p>
+
+  <h2>Network &amp; Audits</h2>
+  <p>Agent Enclave makes zero background network requests, sends zero analytics, and performs zero automatic phone-home checks. Signed audit logs and <code>AgBOM</code> session receipts are written locally only when you request them.</p>
+
+  <hr class="rule">
+
+  <h2>Contact</h2>
+  <p>Security disclosures, questions, or team deployment reviews: reach Matthew Merino at <a href="https://matthewmerino.com">matthewmerino.com</a> or open an issue on <a href="https://github.com/matthewbmerino/agent-enclave">GitHub</a>.</p>
+</main>
+</body>
+</html>

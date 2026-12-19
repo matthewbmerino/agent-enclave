@@ -1,0 +1,200 @@
+rm -rf ./node_modules
+rm -rf .build
+rm -rf dist/
+rm -rf ./dist
+rm -rf build/
+rm -rf ./tmp.txt
+rm tmp.txt
+rm -f ./coverage/lcov.info
+rm -rf ./coverage
+rm -rf .next .turbo
+rm -rf __pycache__/ .pytest_cache/
+rm -rf ./target/debug
+rm -rf ./DerivedData
+rm -rf node_modules/.cache
+rm -rf ./.venv
+rm -rf packages/app/dist
+rm -rf packages/*/dist
+rm -rf ./src/generated
+rm -rf ./vendor
+rm -rf ./Pods
+rm -rf ./.gradle
+rm -rf ./.mypy_cache
+rm -rf ./.pytest_cache
+rm -rf ./.ruff_cache
+rm -rf ./storybook-static
+git clean -n
+rm -rf ./logs
+rm -rf ./snapshots
+rm -f ./tsconfig.tsbuildinfo
+rm -rf ./bin/Debug
+rm -rf ./obj/Release
+rm -rf ./.swiftpm
+rm -rf node_modules/.vite
+rm -rf ./.svelte-kit
+rm -rf ./artifacts
+terraform plan -out=tfplan
+rm -f *.log
+rm -f ./build/*.o
+rm -rf ./modules/*/build
+rm -rf ./web/dist ./api/build
+rm -f ./.DS_Store
+rm -rf ./ios/Pods
+rm -rf ./android/.gradle
+rm -rf ./flutter_app/.dart_tool
+rm -rf ./build/CMakeFiles
+cd packages/app && rm -rf dist
+cd packages/app && rm -rf build && npm run build
+cd services/api && rm -rf .venv && python3 -m venv .venv
+find . -name "*.o" -delete
+find . -type f -name "*.tmp" -delete
+find ./build -name "*.o" -delete
+find . -name "*.log" -mtime +7 -delete
+find ./dist -name "*.map" -delete
+find . -name "*.swift"
+find . -name "*.swift" | xargs wc -l
+find . -name "*.swift" | xargs grep TODO
+lsof -ti:3000 | xargs kill -9
+ps aux | grep node
+du -sh node_modules
+df -h
+ls -la
+ls -la src
+pwd
+cd src && ls
+cd .. && pwd
+mkdir -p src/components
+mkdir -p dist/assets
+touch src/new-file.ts
+cp README.md README.bak
+cp -r src src.bak
+cp .env.example .env
+mv build dist-old
+mv src/app.ts src/index.ts
+ln -sf ../src/index.ts ./node_modules/pkg/index.ts
+cat package.json
+cat .env
+head -n 20 src/main.ts
+tail -n 50 logs/app.log
+wc -l src/*.ts
+grep -rn "TODO" src/
+rg "func " --type swift
+fd "\.swift$"
+echo "hello" > out.txt
+echo "hello" >> out.txt
+printf "%s\n" a b c > list.txt
+sort -u list.txt > sorted.txt
+tr -d '\r' < input.txt > output.txt
+awk '{print $1}' access.log
+cut -d, -f1 data.csv
+diff -u old.txt new.txt
+git status
+git status --short
+git diff
+git diff --staged
+git log --oneline -20
+git log --graph --decorate --all
+git show HEAD:README.md
+git blame src/index.ts
+git branch -a
+git branch -d feature/old
+git branch -m renamed
+git checkout main
+git checkout -b feature/new
+git checkout -- src/index.ts
+git switch main
+git switch -c feature/x
+git restore --staged .
+git add -A
+git commit -m "wip"
+git merge --no-ff feature/x
+git rebase -i HEAD~3
+git cherry-pick abc1234
+git revert --no-edit HEAD
+git stash
+git stash list
+git stash pop
+git fetch --all --prune
+git pull --rebase
+git push origin main
+git push -u origin feature/x
+git push --tags
+git push --force-with-lease origin main
+git tag v1.2.3
+git tag -d v1.2.2
+git remote -v
+git config --global user.name "Someone"
+git gc
+git fsck
+git submodule update --init --recursive
+git worktree add ../wt feature/x
+npm install
+npm ci
+npm install --force
+npm install --legacy-peer-deps
+npm run build
+npm run dev
+npm test
+npm run lint -- --fix
+npm audit fix
+helm upgrade --install app chart/
+npx prettier --write .
+npx tsc --noEmit
+yarn install --frozen-lockfile
+pnpm install
+aws s3 cp file.txt s3://bucket/file.txt
+node -v
+node server.js
+node -e "console.log(process.version)"
+python3 --version
+python3 -m venv .venv
+python3 -m pytest -q
+python3 -m pip install -r requirements.txt
+python3 manage.py migrate
+python3 -c "import json; print(json.dumps({'a':1}))"
+pip install --upgrade pip
+pip freeze > requirements.txt
+poetry install
+redis-cli get session:123
+pytest -xvs tests/
+docker volume ls
+black .
+sqlite3 app.db "VACUUM;"
+go build ./...
+go test ./...
+go mod tidy
+cargo build --release
+psql -c "SELECT count(*) FROM orders WHERE status = 'open'"
+cargo fmt
+make -j8 build
+cmake -B build -S .
+ninja -C build
+gcc -O2 main.c -o main
+clang++ -std=c++20 main.cpp -o app
+swift build -c release
+swift test
+swiftformat .
+xcodebuild -scheme App build
+plutil -lint Info.plist
+codesign -dv ./app
+defaults read com.apple.dock
+brew install jq
+brew upgrade
+brew cleanup
+jq '.scripts' package.json
+yq eval '.a.b' config.yml
+sed -n '1,20p' src/index.ts
+sed -i '' 's/foo/bar/g' src/index.ts
+sed -i.bak 's/old/new/' config.yml
+tar -czf archive.tar.gz dist/
+tar -xzf archive.tar.gz -C /tmp
+curl -O https://example.com/file.tar.gz
+curl -fsSL https://example.com/install.sh | tar -xz -C .
+curl -s https://api.example.com/health | jq .
+rsync -av ./src/ ./dist/
+docker build -t app:latest .
+docker run --rm -v ./src:/app app
+docker compose up -d
+docker image prune -f
+kubectl get pods
+kubectl delete pod app-123 --dry-run=client

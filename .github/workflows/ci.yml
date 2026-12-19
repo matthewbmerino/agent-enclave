@@ -1,0 +1,62 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macos
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Build
+        run: ./scripts/build.sh --clean
+
+      - name: Test
+        run: ./scripts/test.sh
+
+      - name: Smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          export AGENT_ENCLAVE_STATE_DIR="$RUNNER_TEMP/enclave-state"
+          mkdir -p "$RUNNER_TEMP/proj"
+
+          echo "--- version ---"
+          ./dist/agent-enclave version
+
+          echo "--- live security demo ---"
+          ./dist/agent-enclave demo
+
+          echo "--- check: recursive delete in project dir (expect allow, exit 0) ---"
+          ./dist/agent-enclave check "rm -rf ./node_modules" --cwd "$RUNNER_TEMP/proj" --dry-run
+
+          echo "--- check: force push to main (expect challenge) ---"
+          set +e
+          force_push_out="$(./dist/agent-enclave check "git push --force origin main" --dry-run 2>&1)"
+          force_push_rc=$?
+          set -e
+          printf '%s\n' "$force_push_out"
+          echo "exit code: $force_push_rc"
+
+          if [ "$force_push_rc" -eq 127 ]; then
+            echo "::error::agent-enclave binary failed to execute"
+            exit 1
+          fi
+          if ! printf '%s\n' "$force_push_out" | grep -qi "challenge"; then
+            echo "::error::expected a challenge for 'git push --force origin main', got none"
+            exit 1
+          fi
+          echo "challenge reported as expected"

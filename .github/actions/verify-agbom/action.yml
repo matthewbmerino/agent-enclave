@@ -1,0 +1,54 @@
+name: 'Verify agent-enclave AgBOM'
+description: 'Cryptographically verify an Apple Silicon Secure Enclave session attestation (AgBOM) in CI/CD on Linux or macOS.'
+inputs:
+  bundle:
+    description: 'Path to the session.attest.json AgBOM bundle.'
+    required: true
+  pubkey:
+    description: 'Pinned base64-encoded P-256 authority public key.'
+    required: true
+  policy-sha256:
+    description: 'Optional expected 64-hex policy SHA-256 digest.'
+    required: false
+    default: ''
+  diff-sha256:
+    description: 'Optional expected 64-hex promoted workspace diff SHA-256.'
+    required: false
+    default: ''
+  commit:
+    description: 'Optional expected git commit SHA.'
+    required: false
+    default: ''
+  require-hardware:
+    description: 'Fail unless the attestation was signed inside an Apple Silicon Secure Enclave.'
+    required: false
+    default: 'true'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Verify AgBOM signature and policy binding
+      shell: bash
+      env:
+        ENCLAVE_BUNDLE: ${{ inputs.bundle }}
+        ENCLAVE_PUBKEY: ${{ inputs.pubkey }}
+        ENCLAVE_POLICY_SHA: ${{ inputs.policy-sha256 }}
+        ENCLAVE_DIFF_SHA: ${{ inputs.diff-sha256 }}
+        ENCLAVE_COMMIT: ${{ inputs.commit }}
+        ENCLAVE_REQUIRE_HW: ${{ inputs.require-hardware }}
+      run: |
+        set -euo pipefail
+        ARGS=("$ENCLAVE_BUNDLE" --pubkey "$ENCLAVE_PUBKEY")
+        if [[ -n "$ENCLAVE_POLICY_SHA" ]]; then
+          ARGS+=(--policy-sha256 "$ENCLAVE_POLICY_SHA")
+        fi
+        if [[ -n "$ENCLAVE_DIFF_SHA" ]]; then
+          ARGS+=(--diff-sha256 "$ENCLAVE_DIFF_SHA")
+        fi
+        if [[ -n "$ENCLAVE_COMMIT" ]]; then
+          ARGS+=(--commit "$ENCLAVE_COMMIT")
+        fi
+        if [[ "$ENCLAVE_REQUIRE_HW" == "true" ]]; then
+          ARGS+=(--require-hardware)
+        fi
+        python3 "${{ github.action_path }}/../../../scripts/verify-agbom-ci.py" "${ARGS[@]}"

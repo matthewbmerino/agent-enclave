@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Swift Package Manager
+.build/
+.swiftpm/
+dist/
+*.swiftmodule
+*.swiftdoc
+*.swiftsourceinfo
+
+# Local scratch directories
+.scratch-*/

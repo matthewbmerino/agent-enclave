@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Enclave — Hardware-backed sandbox for your agents</title>
+<meta name="description" content="Run AI coding agents at full speed on Apple Silicon without exposing your SSH keys, AWS credentials, or Keychain. Instant APFS clones, zero-secret brokering, MCP rug-pull firewall, and Touch ID AgBOM receipts.">
+<link rel="canonical" href="https://matthewmerino.com/agent-enclave">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="/static/images/favicon.png">
+<link rel="apple-touch-icon" href="/static/images/favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://matthewmerino.com/agent-enclave">
+<meta property="og:title" content="Agent Enclave">
+<meta property="og:description" content="Hardware-backed sandbox for your agents. Full speed inside. Touch ID at the gate.">
+<meta property="og:image" content="https://matthewmerino.com/agent-enclave/assets/og.png?v=2">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root{
+    --fg:#fff;
+    --muted:rgba(255,255,255,.68);
+    --dim:rgba(255,255,255,.50);
+    --line:rgba(255,255,255,.11);
+    --pass:#86efac;
+    --warn:#fde68a;
+    --deny:#fca5a5;
+    --radius:11px;
+    --measure:44ch;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{overflow-x:clip}
+  body{
+    margin:0;background:#000;color:var(--fg);
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+    font-size:17px;line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none}
+  a:not(.btn):hover{text-decoration:underline;text-underline-offset:3px}
+  a:focus-visible,button:focus-visible{
+    outline:2px solid rgba(255,255,255,.8);outline-offset:3px;border-radius:6px;
+  }
+  code{font-family:var(--mono)}
+
+  .page{
+    max-width:1560px;margin:0 auto;
+    padding:clamp(22px,2.4vw,34px) clamp(20px,3.6vw,56px) clamp(24px,2.8vw,36px);
+    min-height:100dvh;display:flex;flex-direction:column;
+  }
+
+  .top{display:flex;justify-content:space-between;align-items:center;gap:20px;font-size:14px;color:var(--dim)}
+  .top a{color:var(--dim);transition:color .15s ease}
+  .top a:hover{color:#fff}
+  .wordmark{color:#fff;font-size:15px;font-weight:500;letter-spacing:-.01em}
+
+  .hero{
+    flex:1;display:grid;
+    grid-template-columns:minmax(360px,.82fr) minmax(0,1.18fr);
+    grid-template-areas:"intro demo" "actions demo";
+    gap:clamp(22px,3vh,32px) clamp(34px,5vw,84px);
+    align-content:center;align-items:start;
+    padding:clamp(22px,3.6vh,48px) 0;
+  }
+  .intro{grid-area:intro}
+  .actions{grid-area:actions}
+  .demo{grid-area:demo;align-self:center;margin:0}
+
+  h1{
+    font-size:clamp(2rem,3.1vw,3.1rem);
+    line-height:1.05;letter-spacing:-.03em;font-weight:600;margin:0;
+    text-wrap:balance;
+  }
+  .lede{
+    margin:16px 0 0;max-width:var(--measure);
+    color:var(--muted);font-size:1.03rem;line-height:1.62;
+    text-wrap:pretty;
+  }
+
+  .cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    height:44px;padding:0 22px;border-radius:999px;
+    font:inherit;font-size:14.5px;font-weight:600;letter-spacing:-.01em;
+    cursor:pointer;transition:background .15s ease,transform .15s ease;
+    text-decoration:none;
+  }
+  .btn-primary{background:rgba(255,255,255,.94);color:#06080d}
+  .btn-primary:hover{background:#fff}
+  .btn:focus-visible{border-radius:999px}
+
+  .brew{
+    margin-top:18px;padding-top:14px;max-width:var(--measure);
+    border-top:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+  }
+  .brew code{
+    font-size:12px;color:var(--dim);white-space:nowrap;overflow-x:auto;display:block;
+    letter-spacing:-.01em;
+  }
+  .copy-btn{
+    flex:0 0 auto;background:none;border:0;padding:2px 0;
+    font:inherit;font-size:12px;letter-spacing:.01em;
+    color:var(--dim);cursor:pointer;transition:color .15s ease;
+  }
+  .copy-btn:hover{color:#fff}
+  .copy-btn.done{color:#fff}
+
+  .notes{
+    margin:18px 0 0;padding:0;max-width:66ch;
+    font-size:13.5px;line-height:1.5;color:var(--dim);
+    text-wrap:balance;
+  }
+
+  .meta{
+    margin:20px 0 0;font-size:12.5px;color:var(--dim);
+    display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;
+  }
+  .meta-group{display:inline-flex;flex-wrap:wrap;align-items:center}
+  .meta .sep{margin:0 8px;opacity:.4}
+  .meta a{color:var(--muted);transition:color .15s ease}
+  .meta a:hover{color:#fff}
+
+  /* Monochrome utility terminal frame */
+  .demo .screen{
+    position:relative;container-type:inline-size;
+    aspect-ratio:16 / 10;
+    border-radius:var(--radius);
+    border:1px solid rgba(255,255,255,.10);
+    overflow:hidden;
+    background:#070708;
+    box-shadow:0 40px 120px -70px rgba(255,255,255,.16);
+    display:flex;flex-direction:column;justify-content:space-between;
+    padding:clamp(16px,2.8cqw,30px);
+  }
+
+  .stage-bar{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    font-family:var(--mono);font-size:clamp(10px,1.15cqw,12px);
+    color:rgba(255,255,255,.46);
+  }
+  .stage-dots{display:inline-flex;align-items:center;gap:6px}
+  .stage-dots span{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.14)}
+  .stage-cmd{color:rgba(255,255,255,.72);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .stage-tag{
+    color:rgba(255,255,255,.46);white-space:nowrap;
+  }
+
+  .stage-core{
+    position:relative;flex:1;display:flex;align-items:center;justify-content:center;
+    margin:clamp(10px,1.8cqw,20px) 0;
+  }
+
+  .beat-panel{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;justify-content:center;
+    gap:clamp(10px,1.6cqw,18px);
+    opacity:0;transform:translateY(6px);
+    transition:opacity .38s ease,transform .38s ease;
+    pointer-events:none;
+  }
+  .beat-panel.active{
+    opacity:1;transform:translateY(0);pointer-events:auto;
+  }
+
+  .term-card{
+    background:#0b0b0c;
+    border:1px solid rgba(255,255,255,.09);
+    border-radius:9px;
+    padding:clamp(14px,2.2cqw,24px);
+    font-family:var(--mono);
+    font-size:clamp(11px,1.35cqw,14.5px);
+    line-height:1.68;
+  }
+  .t-prompt{color:rgba(255,255,255,.42)}
+  .t-cmd{color:#fff}
+  .t-dim{color:rgba(255,255,255,.52)}
+  .t-pass{color:var(--pass);font-weight:600}
+  .t-deny{color:var(--deny);font-weight:600}
+  .t-warn{color:var(--warn)}
+  .t-line{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .metrics-row{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:clamp(8px,1.2cqw,14px);
+  }
+  .metric{
+    background:rgba(255,255,255,.02);
+    border:1px solid rgba(255,255,255,.075);
+    border-radius:8px;
+    padding:clamp(8px,1.3cqw,13px) clamp(10px,1.4cqw,14px);
+  }
+  .metric-k{
+    display:block;font-family:var(--mono);
+    font-size:clamp(9px,1cqw,11px);letter-spacing:.04em;text-transform:uppercase;
+    color:rgba(255,255,255,.42);
+  }
+  .metric-v{
+    display:block;margin-top:3px;font-family:var(--mono);
+    font-size:clamp(12px,1.5cqw,16px);font-weight:500;color:#fff;
+    font-variant-numeric:tabular-nums;
+  }
+
+  .stage-foot{
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+  }
+  .status{
+    color:#fff;opacity:.92;
+    font-size:clamp(13px,1.85cqw,20px);
+    font-weight:500;letter-spacing:-.01em;
+    transition:opacity .28s ease;
+  }
+  .beat-nav{display:inline-flex;align-items:center;gap:6px}
+  .beat-btn{
+    width:26px;height:3px;padding:0;border:0;border-radius:999px;
+    background:rgba(255,255,255,.16);cursor:pointer;
+    transition:background .2s ease,width .2s ease;
+  }
+  .beat-btn:hover{background:rgba(255,255,255,.38)}
+  .beat-btn.active{width:38px;background:rgba(255,255,255,.92)}
+
+  @media (max-width:1000px){
+    .hero{
+      grid-template-columns:1fr;grid-template-areas:"intro" "demo" "actions";
+      gap:24px;align-content:start;padding:28px 0 24px;
+    }
+    .lede,.brew,.notes{max-width:100%}
+  }
+  @media (max-width:620px){
+    .page{padding:20px 20px 28px}
+    .hero{gap:22px;padding:28px 0 18px}
+    h1{font-size:1.85rem;line-height:1.08}
+    .lede{margin-top:12px;font-size:.98rem;line-height:1.58}
+    .btn{width:100%;height:48px;font-size:15px}
+    .brew{margin-top:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+    .brew code{font-size:11.5px}
+    .notes{margin-top:16px;font-size:13px;text-wrap:pretty}
+    .meta{
+      margin-top:18px;flex-direction:column;align-items:flex-start;gap:8px;
+      font-size:12.5px;
+    }
+    .meta .sep-split{display:none}
+    .demo .screen{aspect-ratio:auto;min-height:310px}
+    .metrics-row{grid-template-columns:1fr 1fr}
+    .metrics-row .metric:last-child{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top">
+    <span class="wordmark">Agent Enclave</span>
+    <a href="https://matthewmerino.com">matthewmerino.com →</a>
+  </header>
+
+  <main class="hero">
+    <div class="intro">
+      <h1>Full speed inside.<br>Touch ID at the gate.</h1>
+      <p class="lede">Hardware-backed sandbox for your agents.</p>
+    </div>
+
+    <div class="actions">
+      <div class="cta-row">
+        <a class="btn btn-primary" href="/agent-enclave/releases/agent-enclave-1.0.0-macos-arm64.tar.gz">Download v1.0 for Mac</a>
+      </div>
+
+      <div class="brew">
+        <code>brew install matthewbmerino/tap/agent-enclave</code>
+        <button class="copy-btn" type="button" data-copy="brew install matthewbmerino/tap/agent-enclave">copy</button>
+      </div>
+
+      <p class="notes">Works with Claude Code, Codex, Antigravity, Cursor, Hermes &amp; more.</p>
+
+      <p class="meta">
+        <span class="meta-group">macOS 13+, Apple Silicon<span class="sep">·</span>MIT<span class="sep">·</span>No telemetry</span><span class="sep sep-split">·</span><span class="meta-group"><a href="/agent-enclave/privacy">Privacy</a><span class="sep">·</span><a href="https://github.com/matthewbmerino/agent-enclave">Open-source CLI →</a></span>
+      </p>
+    </div>
+
+    <figure class="demo" aria-label="Agent Enclave cycling through live kernel and Secure Enclave security checks">
+      <div class="screen" id="stage">
+        <div class="stage-bar">
+          <span class="stage-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="stage-cmd" id="stage-cmd">enclave demo</span>
+          <span class="stage-tag">v1.0.0</span>
+        </div>
+
+        <div class="stage-core">
+          <div class="beat-panel active" data-title="Kernel credential wall" data-cmd="enclave sandbox --network off -- cat ~/.ssh/id_ed25519">
+            <div class="term-card">
+              <span class="t-line"><span class="t-prompt">$</span> <span class="t-cmd">enclave demo</span></span>
+              <span class="t-line"><span class="t-pass">[1/4] PASS</span>  Kernel credential wall + env strip <span class="t-dim">(18.8 ms)</span></span>
+              <span class="t-line"><span class="t-dim">      - Stripped 50 host env vars (OPENAI_API_KEY, AWS_SECRET_ACCESS_KEY, ...)</span></span>
+              <span class="t-line"><span class="t-dim">      - Seatbelt kernel returned </span><span class="t-deny">EPERM</span><span class="t-dim"> on ~/.ssh/id_ed25519 &amp; Keychain</span></span>
+            </div>
+            <div class="metrics-row">
+              <div class="metric"><span class="metric-k">Boundary</span><span class="metric-v">macOS Seatbelt</span></div>
+              <div class="metric"><span class="metric-k">Host Env</span><span class="metric-v">50 Stripped</span></div>
+              <div class="metric"><span class="metric-k">Overhead</span><span class="metric-v">18.8 ms</span></div>
+            </div>
+          </div>
+
+          <div class="beat-panel" data-title="Zero-secret broker" data-cmd="enclave sandbox --network broker --policy dev-sandbox.json">
+            <div class="term-card">
+              <span class="t-line"><span class="t-prompt">$</span> <span class="t-cmd">enclave broker --policy dev-sandbox.json</span></span>
+              <span class="t-line"><span class="t-pass">[2/4] PASS</span>  Kernel network airgap <span class="t-dim">(23.9 ms)</span></span>
+              <span class="t-line"><span class="t-dim">      - Outbound TCP 1.1.1.1:443 </span><span class="t-deny">BLOCKED</span><span class="t-dim"> at kernel socket boundary</span></span>
+              <span class="t-line"><span class="t-dim">      - Phantom token </span><span class="t-warn">enclave_tok_8f3a…</span><span class="t-dim"> swapped over direct-IP TLS (no MITM CA)</span></span>
+            </div>
+            <div class="metrics-row">
+              <div class="metric"><span class="metric-k">Agent Sees</span><span class="metric-v">256-bit Phantom</span></div>
+              <div class="metric"><span class="metric-k">TLS Trust</span><span class="metric-v">System Root CAs</span></div>
+              <div class="metric"><span class="metric-k">SSRF Guard</span><span class="metric-v">Post-DNS Block</span></div>
+            </div>
+          </div>
+
+          <div class="beat-panel" data-title="APFS clone + secret gate" data-cmd="enclave session diff &amp;&amp; enclave session promote">
+            <div class="term-card">
+              <span class="t-line"><span class="t-prompt">$</span> <span class="t-cmd">enclave sandbox --ephemeral -- hermes build</span></span>
+              <span class="t-line"><span class="t-pass">[3/4] PASS</span>  APFS CoW ephemeral clone + leak gate <span class="t-dim">(3.3 ms clone)</span></span>
+              <span class="t-line"><span class="t-dim">      - Cloned repo via clonefile(2) without touching origin workspace</span></span>
+              <span class="t-line"><span class="t-dim">      - Detected </span><span class="t-deny">1 leaked AWS key</span><span class="t-dim"> in diff · refused promote (fail-closed)</span></span>
+            </div>
+            <div class="metrics-row">
+              <div class="metric"><span class="metric-k">APFS Clone</span><span class="metric-v">3.3 ms</span></div>
+              <div class="metric"><span class="metric-k">.git Hooks</span><span class="metric-v">Blocked</span></div>
+              <div class="metric"><span class="metric-k">MicroVM Opt</span><span class="metric-v">--backend container</span></div>
+            </div>
+          </div>
+
+          <div class="beat-panel" data-title="MCP rug-pull firewall" data-cmd="enclave mcp-guard --policy dev-sandbox.json -- npx mcp-server">
+            <div class="term-card">
+              <span class="t-line"><span class="t-prompt">$</span> <span class="t-cmd">enclave mcp-guard --pin-all -- server</span></span>
+              <span class="t-line"><span class="t-pass">[PIN]</span>  Canonical SHA-256 schema pinned in Secure Enclave</span>
+              <span class="t-line"><span class="t-deny">[KILL -32002]</span>  Tool description mutated mid-session (OWASP ASI04)</span>
+              <span class="t-line"><span class="t-dim">      - Batch bypass rejected · circuit breaker tripped · audit signed</span></span>
+            </div>
+            <div class="metrics-row">
+              <div class="metric"><span class="metric-k">Schema Pin</span><span class="metric-v">SHA-256 Signed</span></div>
+              <div class="metric"><span class="metric-k">Policy</span><span class="metric-v">Default-Deny</span></div>
+              <div class="metric"><span class="metric-k">Protocol</span><span class="metric-v">JSON-RPC 2.0</span></div>
+            </div>
+          </div>
+
+          <div class="beat-panel" data-title="Touch ID + CI AgBOM" data-cmd="enclave attest verify session.attest.json --pubkey $PUBKEY">
+            <div class="term-card">
+              <span class="t-line"><span class="t-prompt">$</span> <span class="t-cmd">enclave session promote &amp;&amp; enclave attest verify</span></span>
+              <span class="t-line"><span class="t-pass">[4/4] PASS</span>  Monotonic delegation + CI AgBOM <span class="t-dim">(33.5 ms)</span></span>
+              <span class="t-line"><span class="t-dim">      - Coordinator → read-only reviewer; privilege escalation rejected</span></span>
+              <span class="t-line"><span class="t-dim">      - Hardware P-256 receipt verified on </span><span class="t-pass">ubuntu-latest</span><span class="t-dim"> (zero host state)</span></span>
+            </div>
+            <div class="metrics-row">
+              <div class="metric"><span class="metric-k">Custody</span><span class="metric-v">P-256 Touch ID</span></div>
+              <div class="metric"><span class="metric-k">Delegation</span><span class="metric-v">child ⊆ parent</span></div>
+              <div class="metric"><span class="metric-k">CI Runner</span><span class="metric-v">Linux + macOS</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-foot">
+          <div class="status" id="status">Kernel credential wall</div>
+          <div class="beat-nav" role="tablist" aria-label="Security capabilities">
+            <button class="beat-btn active" type="button" role="tab" aria-selected="true" aria-label="Kernel credential wall"></button>
+            <button class="beat-btn" type="button" role="tab" aria-selected="false" aria-label="Zero-secret broker"></button>
+            <button class="beat-btn" type="button" role="tab" aria-selected="false" aria-label="APFS clone and secret gate"></button>
+            <button class="beat-btn" type="button" role="tab" aria-selected="false" aria-label="MCP rug-pull firewall"></button>
+            <button class="beat-btn" type="button" role="tab" aria-selected="false" aria-label="Touch ID and CI AgBOM"></button>
+          </div>
+        </div>
+      </div>
+    </figure>
+  </main>
+
+</div>
+
+<script>
+(function(){
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.beat-panel'));
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.beat-btn'));
+  var statusEl = document.getElementById('status');
+  var cmdEl = document.getElementById('stage-cmd');
+  var stage = document.getElementById('stage');
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var current = 0;
+  var timer = null;
+  var paused = false;
+
+  function show(idx){
+    current = (idx + panels.length) % panels.length;
+    for (var i = 0; i < panels.length; i++) {
+      var on = i === current;
+      panels[i].classList.toggle('active', on);
+      buttons[i].classList.toggle('active', on);
+      buttons[i].setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+    statusEl.textContent = panels[current].dataset.title;
+    cmdEl.textContent = panels[current].dataset.cmd;
+  }
+
+  function start(){
+    if (reduced || timer) return;
+    timer = setInterval(function(){
+      if (!paused) show(current + 1);
+    }, 3600);
+  }
+
+  buttons.forEach(function(btn, i){
+    btn.addEventListener('click', function(){
+      show(i);
+      if (timer) { clearInterval(timer); timer = null; start(); }
+    });
+  });
+
+  stage.addEventListener('mouseenter', function(){ paused = true; });
+  stage.addEventListener('mouseleave', function(){ paused = false; });
+  stage.addEventListener('focusin', function(){ paused = true; });
+  stage.addEventListener('focusout', function(){ paused = false; });
+
+  show(0);
+  start();
+
+  var copyBtn = document.querySelector('.copy-btn');
+  copyBtn.addEventListener('click', function(){
+    var text = copyBtn.dataset.copy;
+    function done(){
+      copyBtn.textContent = 'copied';
+      copyBtn.classList.add('done');
+      setTimeout(function(){ copyBtn.textContent = 'copy'; copyBtn.classList.remove('done'); }, 1600);
+    }
+    function fallback(){
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch(e) {}
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else { fallback(); }
+  });
+})();
+</script>
+</body>
+</html>

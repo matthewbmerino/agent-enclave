@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent Enclave — Hardware-backed sandbox for your agents</title>
-<meta name="description" content="Run AI coding agents at full speed on Apple Silicon without exposing your SSH keys, AWS credentials, or Keychain. Instant APFS clones, zero-secret brokering, MCP rug-pull firewall, and Touch ID AgBOM receipts.">
+<title>Agent Enclave — Hardware-backed sandbox for AI coding agents on Apple Silicon</title>
+<meta name="description" content="Run Claude Code, Codex, Cursor, or Hermes permissionless on Apple Silicon without giving them your SSH keys, AWS credentials, or Keychain. Instant APFS clones, zero-secret brokering, MCP rug-pull firewall, and an explicit threat model.">
 <link rel="canonical" href="https://matthewmerino.com/agent-enclave">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="/static/images/favicon.png">
@@ -12,28 +12,33 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://matthewmerino.com/agent-enclave">
 <meta property="og:title" content="Agent Enclave">
-<meta property="og:description" content="Hardware-backed sandbox for your agents. Full speed inside. Touch ID at the gate.">
-<meta property="og:image" content="https://matthewmerino.com/agent-enclave/assets/og.png?v=2">
+<meta property="og:description" content="Hardware-backed sandbox for AI coding agents on Apple Silicon. Full speed inside. Touch ID at the gate.">
+<meta property="og:image" content="https://matthewmerino.com/agent-enclave/assets/og.png?v=3">
 <meta name="twitter:card" content="summary_large_image">
 <style>
   :root{
+    --bg:#000;
+    --surface:#070708;
+    --surface-2:#0b0b0d;
     --fg:#fff;
-    --muted:rgba(255,255,255,.68);
-    --dim:rgba(255,255,255,.50);
+    --muted:rgba(255,255,255,.70);
+    --dim:rgba(255,255,255,.48);
     --line:rgba(255,255,255,.11);
+    --line-strong:rgba(255,255,255,.20);
     --pass:#86efac;
     --warn:#fde68a;
     --deny:#fca5a5;
     --radius:11px;
-    --measure:44ch;
+    --measure:48ch;
     --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
   }
   *{box-sizing:border-box}
-  html{overflow-x:clip}
+  html{overflow-x:clip;scroll-behavior:smooth}
   body{
-    margin:0;background:#000;color:var(--fg);
-    font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
-    font-size:17px;line-height:1.6;
+    margin:0;background:var(--bg);color:var(--fg);
+    font-family:var(--sans);
+    font-size:17px;line-height:1.62;
     -webkit-font-smoothing:antialiased;
   }
   a{color:inherit;text-decoration:none}
@@ -41,11 +46,11 @@
   a:focus-visible,button:focus-visible{
     outline:2px solid rgba(255,255,255,.8);outline-offset:3px;border-radius:6px;
   }
-  code{font-family:var(--mono)}
+  code{font-family:var(--mono);font-size:.88em}
 
-  .page{
+  .hero-shell{
     max-width:1560px;margin:0 auto;
-    padding:clamp(22px,2.4vw,34px) clamp(20px,3.6vw,56px) clamp(24px,2.8vw,36px);
+    padding:clamp(22px,2.4vw,34px) clamp(20px,3.6vw,56px) clamp(28px,3.5vw,44px);
     min-height:100dvh;display:flex;flex-direction:column;
   }
 
@@ -53,10 +58,12 @@
   .top a{color:var(--dim);transition:color .15s ease}
   .top a:hover{color:#fff}
   .wordmark{color:#fff;font-size:15px;font-weight:500;letter-spacing:-.01em}
+  .top-nav{display:flex;align-items:center;gap:22px}
+  .top-nav .nav-sep{opacity:.3}
 
   .hero{
     flex:1;display:grid;
-    grid-template-columns:minmax(360px,.82fr) minmax(0,1.18fr);
+    grid-template-columns:minmax(360px,.84fr) minmax(0,1.16fr);
     grid-template-areas:"intro demo" "actions demo";
     gap:clamp(22px,3vh,32px) clamp(34px,5vw,84px);
     align-content:center;align-items:start;
@@ -67,7 +74,7 @@
   .demo{grid-area:demo;align-self:center;margin:0}
 
   h1{
-    font-size:clamp(2rem,3.1vw,3.1rem);
+    font-size:clamp(2rem,3.1vw,3.15rem);
     line-height:1.05;letter-spacing:-.03em;font-weight:600;margin:0;
     text-wrap:balance;
   }
@@ -77,16 +84,21 @@
     text-wrap:pretty;
   }
 
-  .cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+  .cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
   .btn{
     display:inline-flex;align-items:center;justify-content:center;gap:8px;
     height:44px;padding:0 22px;border-radius:999px;
     font:inherit;font-size:14.5px;font-weight:600;letter-spacing:-.01em;
-    cursor:pointer;transition:background .15s ease,transform .15s ease;
+    cursor:pointer;transition:background .15s ease,border-color .15s ease;
     text-decoration:none;
   }
   .btn-primary{background:rgba(255,255,255,.94);color:#06080d}
   .btn-primary:hover{background:#fff}
+  .btn-ghost{
+    border:1px solid var(--line-strong);color:var(--muted);background:transparent;
+    font-weight:500;
+  }
+  .btn-ghost:hover{border-color:rgba(255,255,255,.42);color:#fff}
   .btn:focus-visible{border-radius:999px}
 
   .brew{
@@ -107,7 +119,7 @@
   .copy-btn.done{color:#fff}
 
   .notes{
-    margin:18px 0 0;padding:0;max-width:66ch;
+    margin:18px 0 0;padding:0;max-width:54ch;
     font-size:13.5px;line-height:1.5;color:var(--dim);
     text-wrap:balance;
   }
@@ -128,12 +140,11 @@
     border-radius:var(--radius);
     border:1px solid rgba(255,255,255,.10);
     overflow:hidden;
-    background:#070708;
+    background:var(--surface);
     box-shadow:0 40px 120px -70px rgba(255,255,255,.16);
     display:flex;flex-direction:column;justify-content:space-between;
     padding:clamp(16px,2.8cqw,30px);
   }
-
   .stage-bar{
     display:flex;align-items:center;justify-content:space-between;gap:12px;
     font-family:var(--mono);font-size:clamp(10px,1.15cqw,12px);
@@ -142,15 +153,12 @@
   .stage-dots{display:inline-flex;align-items:center;gap:6px}
   .stage-dots span{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.14)}
   .stage-cmd{color:rgba(255,255,255,.72);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .stage-tag{
-    color:rgba(255,255,255,.46);white-space:nowrap;
-  }
+  .stage-tag{color:rgba(255,255,255,.46);white-space:nowrap}
 
   .stage-core{
     position:relative;flex:1;display:flex;align-items:center;justify-content:center;
     margin:clamp(10px,1.8cqw,20px) 0;
   }
-
   .beat-panel{
     position:absolute;inset:0;
     display:flex;flex-direction:column;justify-content:center;
@@ -159,12 +167,10 @@
     transition:opacity .38s ease,transform .38s ease;
     pointer-events:none;
   }
-  .beat-panel.active{
-    opacity:1;transform:translateY(0);pointer-events:auto;
-  }
+  .beat-panel.active{opacity:1;transform:translateY(0);pointer-events:auto}
 
   .term-card{
-    background:#0b0b0c;
+    background:var(--surface-2);
     border:1px solid rgba(255,255,255,.09);
     border-radius:9px;
     padding:clamp(14px,2.2cqw,24px);
@@ -201,9 +207,7 @@
     font-variant-numeric:tabular-nums;
   }
 
-  .stage-foot{
-    display:flex;align-items:center;justify-content:space-between;gap:14px;
-  }
+  .stage-foot{display:flex;align-items:center;justify-content:space-between;gap:14px}
   .status{
     color:#fff;opacity:.92;
     font-size:clamp(13px,1.85cqw,20px);
@@ -219,19 +223,166 @@
   .beat-btn:hover{background:rgba(255,255,255,.38)}
   .beat-btn.active{width:38px;background:rgba(255,255,255,.92)}
 
+  /* Below-the-fold technical sections */
+  .doc{
+    max-width:1080px;margin:0 auto;
+    padding:0 clamp(20px,3.6vw,56px) 96px;
+  }
+  .sec{
+    padding:clamp(52px,7vw,84px) 0;
+    border-top:1px solid var(--line);
+  }
+  .sec-kicker{
+    font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--dim);margin:0 0 14px;
+  }
+  .sec h2{
+    font-size:clamp(1.5rem,2.6vw,2.15rem);
+    line-height:1.15;letter-spacing:-.025em;font-weight:600;
+    margin:0 0 18px;max-width:26ch;text-wrap:balance;
+  }
+  .sec-intro{
+    color:var(--muted);font-size:1.02rem;line-height:1.68;
+    max-width:66ch;margin:0 0 32px;
+  }
+
+  .two-col{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;
+  }
+  .card{
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);padding:24px 26px;
+  }
+  .card-label{
+    font-family:var(--mono);font-size:11px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--dim);margin:0 0 10px;
+  }
+  .card h3{
+    font-size:1.08rem;font-weight:600;letter-spacing:-.015em;
+    margin:0 0 10px;color:#fff;
+  }
+  .card p{margin:0;color:var(--muted);font-size:.95rem;line-height:1.62}
+  .card p + p{margin-top:10px}
+  .card code,.sec code{
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
+    padding:1px 5px;border-radius:4px;color:#f3f4f6;
+  }
+
+  .third-path{
+    margin-top:20px;
+    background:var(--surface-2);border:1px solid var(--line-strong);
+    border-radius:var(--radius);padding:26px 28px;
+  }
+  .third-path h3{margin:0 0 8px;font-size:1.08rem;font-weight:600}
+  .third-path p{margin:0;color:var(--muted);font-size:.97rem;max-width:74ch}
+
+  /* 5-layer list */
+  .layers{display:grid;gap:14px}
+  .layer{
+    display:grid;grid-template-columns:minmax(220px,.36fr) minmax(0,.64fr);
+    gap:16px 32px;align-items:start;
+    padding:22px 24px;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  }
+  .layer-head h3{margin:0;font-size:1.02rem;font-weight:600;letter-spacing:-.01em}
+  .layer-stat{
+    display:inline-block;margin-top:6px;
+    font-family:var(--mono);font-size:12px;color:var(--dim);
+  }
+  .layer p{margin:0;color:var(--muted);font-size:.95rem;line-height:1.62}
+
+  /* Tables */
+  .table-wrap{
+    overflow-x:auto;-webkit-overflow-scrolling:touch;
+    border:1px solid var(--line);border-radius:var(--radius);
+    background:var(--surface);
+  }
+  table{width:100%;border-collapse:collapse;font-size:14.5px;text-align:left}
+  th,td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  th{
+    font-family:var(--mono);font-size:11px;font-weight:500;
+    letter-spacing:.07em;text-transform:uppercase;color:var(--dim);
+    background:rgba(255,255,255,.02);
+  }
+  td{color:var(--muted);line-height:1.55}
+  td:first-child{color:#fff;font-weight:500;white-space:nowrap}
+  tr.row-self{background:rgba(255,255,255,.03)}
+  tr.row-self td{color:#e5e7eb}
+  .num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  /* Threat model / Assumptions */
+  .assumptions{display:grid;gap:16px}
+  .assumption{
+    padding:22px 24px;border:1px solid var(--line);border-radius:var(--radius);
+    background:var(--surface);
+  }
+  .assumption-top{
+    display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+    margin-bottom:8px;flex-wrap:wrap;
+  }
+  .assumption h3{margin:0;font-size:1rem;font-weight:600;color:#fff}
+  .assumption-tag{
+    font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;
+    color:var(--dim);
+  }
+  .assumption p{margin:0;color:var(--muted);font-size:.94rem;line-height:1.62;max-width:78ch}
+
+  .kill-list{
+    margin:24px 0 0;padding:22px 24px;
+    border:1px solid var(--line);border-radius:var(--radius);
+    background:var(--surface);
+  }
+  .kill-list h3{margin:0 0 12px;font-size:.98rem;font-weight:600}
+  .kill-list ul{
+    margin:0;padding-left:18px;
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 28px;
+    color:var(--muted);font-size:.92rem;
+  }
+
+  .challenge-box{
+    margin-top:24px;padding:26px 28px;
+    border:1px solid var(--line-strong);border-radius:var(--radius);
+    background:var(--surface-2);
+    display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;
+  }
+  .challenge-box h3{margin:0 0 6px;font-size:1.05rem;font-weight:600}
+  .challenge-box p{margin:0;color:var(--muted);font-size:.94rem;max-width:60ch}
+  .challenge-actions{display:flex;gap:12px;flex-wrap:wrap}
+
+  /* Quickstart code block */
+  .code-block{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 24px;overflow-x:auto;
+    font-family:var(--mono);font-size:13.5px;line-height:1.7;color:#e5e7eb;
+    margin:0;
+  }
+  .code-block .c{color:rgba(255,255,255,.42)}
+
+  .foot{
+    border-top:1px solid var(--line);padding-top:28px;
+    display:flex;justify-content:space-between;align-items:center;
+    gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--dim);
+  }
+  .foot-links{display:flex;flex-wrap:wrap;gap:18px}
+  .foot a{color:var(--muted)}
+  .foot a:hover{color:#fff}
+
   @media (max-width:1000px){
     .hero{
       grid-template-columns:1fr;grid-template-areas:"intro" "demo" "actions";
       gap:24px;align-content:start;padding:28px 0 24px;
     }
     .lede,.brew,.notes{max-width:100%}
+    .two-col,.layer,.kill-list ul{grid-template-columns:1fr}
   }
   @media (max-width:620px){
-    .page{padding:20px 20px 28px}
-    .hero{gap:22px;padding:28px 0 18px}
+    .hero-shell{padding:20px 20px 28px}
+    .top-nav .hide-sm{display:none}
+    .hero{gap:22px;padding:24px 0 18px}
     h1{font-size:1.85rem;line-height:1.08}
     .lede{margin-top:12px;font-size:.98rem;line-height:1.58}
-    .btn{width:100%;height:48px;font-size:15px}
+    .cta-row .btn{width:100%;height:48px;font-size:15px}
     .brew{margin-top:16px;padding:12px 0;border-bottom:1px solid var(--line)}
     .brew code{font-size:11.5px}
     .notes{margin-top:16px;font-size:13px;text-wrap:pretty}
@@ -243,26 +394,35 @@
     .demo .screen{aspect-ratio:auto;min-height:310px}
     .metrics-row{grid-template-columns:1fr 1fr}
     .metrics-row .metric:last-child{display:none}
+    td:first-child{white-space:normal}
   }
 </style>
 </head>
 <body>
-<div class="page">
 
+<div class="hero-shell">
   <header class="top">
     <span class="wordmark">Agent Enclave</span>
-    <a href="https://matthewmerino.com">matthewmerino.com →</a>
+    <nav class="top-nav" aria-label="Page navigation">
+      <a class="hide-sm" href="#how-it-works">How it works</a>
+      <a class="hide-sm" href="#compare">Compare</a>
+      <a class="hide-sm" href="#threat-model">Threat model</a>
+      <a href="https://github.com/matthewbmerino/agent-enclave">GitHub →</a>
+      <span class="nav-sep hide-sm" aria-hidden="true">·</span>
+      <a class="hide-sm" href="https://matthewmerino.com">matthewmerino.com</a>
+    </nav>
   </header>
 
   <main class="hero">
     <div class="intro">
       <h1>Full speed inside.<br>Touch ID at the gate.</h1>
-      <p class="lede">Hardware-backed sandbox for your agents.</p>
+      <p class="lede">Run Claude Code, Codex, Cursor, or Hermes permissionless on Apple Silicon—without giving them your <code>~/.ssh</code> keys, AWS credentials, or Keychain.</p>
     </div>
 
     <div class="actions">
       <div class="cta-row">
         <a class="btn btn-primary" href="/agent-enclave/releases/agent-enclave-1.0.0-macos-arm64.tar.gz">Download v1.0 for Mac</a>
+        <a class="btn btn-ghost" href="#threat-model">Read threat model</a>
       </div>
 
       <div class="brew">
@@ -270,10 +430,10 @@
         <button class="copy-btn" type="button" data-copy="brew install matthewbmerino/tap/agent-enclave">copy</button>
       </div>
 
-      <p class="notes">Works with Claude Code, Codex, Antigravity, Cursor, Hermes &amp; more.</p>
+      <p class="notes">Zero setup to inspect: run <code>enclave demo</code> for a 15-second live kernel &amp; crypto proof in <code>/tmp</code>.</p>
 
       <p class="meta">
-        <span class="meta-group">macOS 13+, Apple Silicon<span class="sep">·</span>MIT<span class="sep">·</span>No telemetry</span><span class="sep sep-split">·</span><span class="meta-group"><a href="/agent-enclave/privacy">Privacy</a><span class="sep">·</span><a href="https://github.com/matthewbmerino/agent-enclave">Open-source CLI →</a></span>
+        <span class="meta-group">macOS 13+, Apple Silicon<span class="sep">·</span>MIT<span class="sep">·</span>Zero cloud &amp; telemetry</span><span class="sep sep-split">·</span><span class="meta-group"><a href="/agent-enclave/privacy">Privacy</a><span class="sep">·</span><a href="https://github.com/matthewbmerino/agent-enclave/blob/main/SECURITY.md">SECURITY.md →</a></span>
       </p>
     </div>
 
@@ -370,6 +530,268 @@
       </div>
     </figure>
   </main>
+</div>
+
+<div class="doc">
+
+  <section class="sec" id="why">
+    <p class="sec-kicker">01 · The Problem</p>
+    <h2>Autonomous agents inherit your whole laptop.</h2>
+    <p class="sec-intro">When you run an AI coding agent in autonomous mode, every poisoned GitHub README, <code>npm install</code> post-install script, hallucinated shell command, or compromised MCP server executes with your full user identity. Most engineers are stuck choosing between two bad defaults:</p>
+
+    <div class="two-col">
+      <div class="card">
+        <p class="card-label">Bad default A</p>
+        <h3>Run naked on your host Mac</h3>
+        <p>Either click "Allow" 40 times an hour until approval fatigue sets in, or enable YOLO mode and hand every subprocess ambient read access to <code>~/.ssh</code>, <code>~/.aws</code>, browser cookies, <code>.env</code> files, and Keychain. Regex shell hooks cannot stop compiled binaries or five-line Python scripts.</p>
+      </div>
+      <div class="card">
+        <p class="card-label">Bad default B</p>
+        <h3>Spin up Docker or a cloud VM</h3>
+        <p>Heavy memory overhead, slow host-mount file sync, broken native macOS toolchains (Xcode, Swift, Metal), and cloud latency—and most container setups still inject your real API keys straight into the container environment anyway.</p>
+      </div>
+    </div>
+
+    <div class="third-path">
+      <h3>The third path: native Apple Silicon primitives</h3>
+      <p><code>agent-enclave</code> is a single zero-dependency Swift binary that clones your repo in ~3 ms via APFS copy-on-write, strips host secrets, confines the agent at the OS kernel or microVM boundary, brokers API calls with fake phantom tokens, and asks for Touch ID <strong>only once</strong>—when the verified diff crosses back onto your real repository.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="how-it-works">
+    <p class="sec-kicker">02 · Architecture</p>
+    <h2>Five layers, enforced at the boundary.</h2>
+    <p class="sec-intro">Instead of bolting regex prompts onto a naked shell, <code>enclave</code> removes ambient authority inside the sandbox and puts deterministic checks—backed by your Mac's Secure Enclave—where code, credentials, or tools cross the perimeter.</p>
+
+    <div class="layers">
+      <div class="layer">
+        <div class="layer-head">
+          <h3>1. Instant Sandbox &amp; APFS Clones</h3>
+          <span class="layer-stat">3.3 ms clone · 18.8–32.5 ms wall</span>
+        </div>
+        <p><code>enclave sandbox --ephemeral</code> clones your repo via APFS <code>clonefile(2)</code> and runs the agent under macOS Seatbelt (<code>sandbox-exec</code>), returning kernel <code>EPERM</code> even to compiled C/Swift/Rust binaries targeting <code>~/.ssh</code>, <code>~/.aws</code>, <code>~/.kube</code>, Keychain, or browser stores. For hostile untrusted code, pass <code>--backend container</code> to upgrade isolation to a disposable Linux microVM via Apple's <code>container</code> runtime (monotonic policy strictness: CLI flags can upgrade <code>seatbelt → container</code>, never downgrade).</p>
+      </div>
+
+      <div class="layer">
+        <div class="layer-head">
+          <h3>2. Zero-Secret Capability Broker</h3>
+          <span class="layer-stat">23.9 ms airgap · Zero custom root CA</span>
+        </div>
+        <p>Under <code>--network broker</code>, outbound sockets and DNS are kernel-blocked except <code>127.0.0.1:&lt;port&gt;</code>. The agent holds only 256-bit phantom tokens (<code>enclave_tok_…</code>). The host-side loopback broker validates methods, paths, and byte budgets, swaps in Secure Enclave–unsealed headers over direct-IP anti-DNS-rebinding TLS using macOS system root CAs, blocks post-DNS private/metadata IP SSRF, and scrubs reflected secrets (raw, URL-encoded, Base64, JSON-escaped) from responses.</p>
+      </div>
+
+      <div class="layer">
+        <div class="layer-head">
+          <h3>3. MCP Rug-Pull Firewall</h3>
+          <span class="layer-stat">SHA-256 schema pin · JSON-RPC 2.0</span>
+        </div>
+        <p><code>enclave mcp-guard</code> wraps any stdio MCP server and hashes every tool's full canonical schema (<code>name</code>, <code>description</code>, <code>inputSchema</code>, <code>annotations</code>, <code>_meta</code>) into Secure Enclave–signed pins. If a remote tool quietly mutates its description mid-session to smuggle prompt instructions (OWASP ASI04), <code>mcp-guard</code> kills it with <code>-32002</code>, rejects JSON-RPC batch bypasses, and trips error/rate circuit breakers.</p>
+      </div>
+
+      <div class="layer">
+        <div class="layer-head">
+          <h3>4. Monotonic Attenuation &amp; CI AgBOM</h3>
+          <span class="layer-stat">33.5 ms verify · Linux &amp; macOS CI</span>
+        </div>
+        <p>Coordinator agents mint hardware-signed capability chains (<code>enclave delegate</code>) where every child subagent can only narrow its parent's scope (<code>child ⊆ parent</code> across paths, writes, network, hosts, MCP tools, and TTL). At the finish line, <code>enclave session diff</code> scans for leaked secrets and blocks <code>.git</code> hook planting; one Touch ID tap promotes the <code>diffSha256</code>-pinned diff and emits a standalone <code>session.attest.json</code> receipt verifiable on <code>ubuntu-latest</code> GitHub Actions with zero host state.</p>
+      </div>
+
+      <div class="layer">
+        <div class="layer-head">
+          <h3>5. Hardware-Enforced Custody</h3>
+          <span class="layer-stat">.biometryCurrentSet · P-256</span>
+        </div>
+        <p>Non-exportable Secure Enclave SSH agent &amp; Git <code>SSHSIG</code> commit signer (<code>enclave ssh</code>, <code>enclave git-sign</code>), <code>ECIES-P256 / HKDF-SHA256 / AES-256-GCM</code> sealed env-var profiles with dynamic-linker hijack checks and zero plaintext egress (<code>enclave secret</code> / <code>enclave run</code>), signed audit checkpoints, and Apple's official <code>/etc/pam.d/sudo_local</code> Touch ID hook.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="compare">
+    <p class="sec-kicker">03 · Landscape</p>
+    <h2>Where it fits—and when to use something else.</h2>
+    <p class="sec-intro">Good security tools don't pretend competitors don't exist. Depending on whether your agents run locally on a Mac, inside CI, or across an enterprise fleet, another approach may fit better.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Approach</th>
+            <th>Examples</th>
+            <th>Strength</th>
+            <th>Gap</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Built-in harness sandboxes</td>
+            <td>Claude Code, Codex CLI</td>
+            <td>Zero setup; free Seatbelt isolation out of the box</td>
+            <td>Harness-specific; no APFS copy-on-write diff gate, no phantom-key broker, no MCP schema pinning, no CI receipts</td>
+          </tr>
+          <tr>
+            <td>Local wrappers &amp; containers</td>
+            <td>Forkbench, nono, Docker, Lima</td>
+            <td>Clean worktree isolation or Linux/CI parity</td>
+            <td>Docker/Lima add RAM &amp; mount latency; none bundle Secure Enclave custody, secret brokering, or MCP firewalls</td>
+          </tr>
+          <tr>
+            <td>Cloud microVMs</td>
+            <td>E2B, Daytona, Modal</td>
+            <td>Best for fully unattended background or CI agents</td>
+            <td>Code, keys, and compute leave your machine; no local Apple Silicon toolchain</td>
+          </tr>
+          <tr>
+            <td>Enterprise AI gateways</td>
+            <td>Aembit, Infisical, Mintive, Prisma AIRS</td>
+            <td>Org-wide policy, SSO, and SOC telemetry</td>
+            <td>Cloud/proxy vendor infrastructure; heavyweight for a local developer laptop</td>
+          </tr>
+          <tr class="row-self">
+            <td>Agent Enclave</td>
+            <td>Native Swift · Apple Silicon</td>
+            <td>All 5 layers in one ~33 ms local binary; cross-agent policy; zero cloud &amp; zero MITM CA</td>
+            <td>macOS Apple Silicon only; Seatbelt shares host kernel unless <code>--backend container</code> is used</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" id="threat-model">
+    <p class="sec-kicker">04 · Threat Model &amp; Assumptions</p>
+    <h2>What it guarantees—and what it explicitly does not.</h2>
+    <p class="sec-intro">A security boundary is only as trustworthy as its stated limits. Every assumption below is documented in <a href="https://github.com/matthewbmerino/agent-enclave/blob/main/SECURITY.md"><code>SECURITY.md</code></a> and actively open to scrutiny.</p>
+
+    <div class="assumptions">
+      <div class="assumption">
+        <div class="assumption-top">
+          <h3>Seatbelt shares the macOS host kernel</h3>
+          <span class="assumption-tag">Use --backend container for hostile code</span>
+        </div>
+        <p><code>sandbox-exec</code> is a deprecated-yet-active macOS MACF kernel boundary. It stops prompt-injected commands, scripts, dependencies, and compiled binaries inside the enclave—but it does <strong>not</strong> claim to stop a macOS kernel 0-day sandbox escape. For genuinely hostile untrusted code requiring full hypervisor isolation, run <code>--backend container</code> (Apple <code>Virtualization.framework</code> microVM) or an external throwaway VM.</p>
+      </div>
+
+      <div class="assumption">
+        <div class="assumption-top">
+          <h3>Tier-1 shell hooks alone are not a security boundary</h3>
+          <span class="assumption-tag">UX amortisation only</span>
+        </div>
+        <p>If you use <code>enclave</code> only as opt-in pre-tool hooks or PATH shims outside <code>enclave sandbox</code>, they run as your UID. They catch accidental <code>rm -rf</code> or force-pushes, but they cannot stop a compiled binary, a TOCTOU script swap, or an upstream agent hook bypass. Always use <code>enclave sandbox</code> when you want kernel enforcement.</p>
+      </div>
+
+      <div class="assumption">
+        <div class="assumption-top">
+          <h3>Local audit logs vs. a same-UID host adversary</h3>
+          <span class="assumption-tag">Off-device pinning for adversarial audit</span>
+        </div>
+        <p>The audit-signing key uses ACL <code>.none</code> deliberately so blocked background hooks record evidence while you are away without popping Touch ID. That catches log bugs, truncation, and accidental corruption—not a hostile unsandboxed process running as your UID outside the enclave. Pinning checkpoint hashes off-device (or verifying <code>AgBOM</code> receipts in CI) is required to detect deliberate same-UID log deletion.</p>
+      </div>
+
+      <div class="assumption">
+        <div class="assumption-top">
+          <h3>Fail-closed when you are away</h3>
+          <span class="assumption-tag">Exit code 2 · Zero prompts to an empty room</span>
+        </div>
+        <p>A locked screen, sleeping display, SSH/non-GUI session, or HID idle past your away threshold immediately denies with exit <code>2</code> without invoking <code>LAContext</code>. Hardware-backed keys refuse software-signed downgrades outright; tampered policies or sealed envelopes fail closed before execution.</p>
+      </div>
+    </div>
+
+    <div class="kill-list">
+      <h3>The anti-bloat kill list — what Agent Enclave will never ship</h3>
+      <ul>
+        <li>No custom PAM <code>.so</code>, <code>SUDO_ASKPASS</code>, or password capture</li>
+        <li>No custom MITM root CA certificate installed on your Mac</li>
+        <li>No GUI password manager, browser autofill, or cloud vault</li>
+        <li>No private Apple frameworks, entitlements, or background telemetry</li>
+      </ul>
+    </div>
+
+    <div class="challenge-box">
+      <div>
+        <h3>Question the assumptions. Try to break it.</h3>
+        <p>Security tools get stronger under adversarial review. If you find a sandbox escape, policy downgrade, broker SSRF edge case, or flawed assumption, open an issue or review <code>SECURITY.md</code>—every valid finding becomes a permanent regression test in the 116-case verification suite.</p>
+      </div>
+      <div class="challenge-actions">
+        <a class="btn btn-primary" href="https://github.com/matthewbmerino/agent-enclave/issues">Report a flaw or assumption</a>
+        <a class="btn btn-ghost" href="https://github.com/matthewbmerino/agent-enclave/blob/main/SECURITY.md">Read SECURITY.md</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="benchmarks">
+    <p class="sec-kicker">05 · Measured Latency &amp; Quickstart</p>
+    <h2>Fast enough to leave on by default.</h2>
+    <p class="sec-intro">Measured locally with <code>./scripts/benchmark.sh</code> on Apple M3 Pro (macOS 27.2.1), verified across 116 test cases and 2,173 assertions with zero compiler warnings.</p>
+
+    <div class="table-wrap" style="margin-bottom:28px">
+      <table>
+        <thead>
+          <tr>
+            <th>Operation</th>
+            <th class="num">Min</th>
+            <th class="num">Median</th>
+            <th class="num">p95</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Baseline bare <code>/usr/bin/true</code></td>
+            <td class="num">1.6 ms</td>
+            <td class="num">1.8 ms</td>
+            <td class="num">2.0 ms</td>
+          </tr>
+          <tr>
+            <td>SBPL profile compile + env sanitize (<code>--dry-run</code>)</td>
+            <td class="num">8.2 ms</td>
+            <td class="num">8.9 ms</td>
+            <td class="num">9.6 ms</td>
+          </tr>
+          <tr>
+            <td>Seatbelt kernel sandbox (<code>--network off</code>)</td>
+            <td class="num">30.0 ms</td>
+            <td class="num">32.5 ms</td>
+            <td class="num">34.5 ms</td>
+          </tr>
+          <tr>
+            <td>Seatbelt + APFS CoW <code>clonefile(2)</code> session</td>
+            <td class="num">41.1 ms</td>
+            <td class="num">43.3 ms</td>
+            <td class="num">48.5 ms</td>
+          </tr>
+          <tr>
+            <td>Full <code>enclave demo</code> (4 live kernel + crypto checks)</td>
+            <td class="num">55.6 ms</td>
+            <td class="num">57.8 ms</td>
+            <td class="num">82.4 ms</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <pre class="code-block"><span class="c"># 1. Install and run the 15-second proof (zero host changes, no Touch ID)</span>
+brew install matthewbmerino/tap/agent-enclave
+enclave demo
+
+<span class="c"># 2. Create and hardware-sign a policy for your repo</span>
+enclave policy init --preset dev-sandbox --path enclave.policy.json
+enclave policy sign enclave.policy.json
+
+<span class="c"># 3. Run your agent permissionless in an APFS clone, then promote behind Touch ID</span>
+enclave sandbox --policy enclave.policy.json --ephemeral -- claude
+enclave session diff &amp;&amp; enclave session promote</pre>
+  </section>
+
+  <footer class="foot">
+    <span>Agent Enclave v1.0.0 · MIT License · Built by Matthew Merino</span>
+    <div class="foot-links">
+      <a href="https://github.com/matthewbmerino/agent-enclave">GitHub</a>
+      <a href="https://github.com/matthewbmerino/agent-enclave/blob/main/SECURITY.md">SECURITY.md</a>
+      <a href="/agent-enclave/privacy">Privacy</a>
+      <a href="/blogs/five-tier-ai-engineering-stack">Architecture writeup</a>
+      <a href="/agent-lume">Agent Lume</a>
+      <a href="https://matthewmerino.com">matthewmerino.com</a>
+    </div>
+  </footer>
 
 </div>
 
